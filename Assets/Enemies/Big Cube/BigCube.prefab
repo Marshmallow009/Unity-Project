@@ -159,9 +159,11 @@ MonoBehaviour:
   - {fileID: 1994712955699781875, guid: 5dde5b8dbb55e42d68a52f5e513a713d, type: 3}
   baseXP: 15
   enemyLevel: 1
-  rubble: {fileID: 2678560202655871997, guid: ed3b9550691dd440a9a0bac5aebaeac2, type: 3}
   attackDamage: 25
   attackRange: 6
-  attackCooldown: 5
-  moveSpeed: 2
+  shootCooldown: 2
+  projectilePrefab: {fileID: 0}
+  projectileSpeed: 20
+  moveSpeed: 12
   healthBar: {fileID: 0}
+  rubble: {fileID: 2678560202655871997, guid: ed3b9550691dd440a9a0bac5aebaeac2, type: 3}

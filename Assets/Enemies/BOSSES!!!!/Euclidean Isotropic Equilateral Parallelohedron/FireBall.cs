@@ -5,7 +5,7 @@ public class HomingFireball : MonoBehaviour
     [Header("Projectile Settings")]
     public int damage = 10;
     public float speed = 15f;
-    public float rotationSpeed = 2f;
+    public float rotationSpeed = 2f; 
     public float lifetime = 5f;
 
     [Tooltip("Explodes if it gets too close (prevents hovering)")]
@@ -17,39 +17,30 @@ public class HomingFireball : MonoBehaviour
     [Header("Explosion Settings")]
     public float explosionRadius = 3f;
     public GameObject explosionEffect;
+    public LayerMask playerLayer; // Assign your Player's layer in the Inspector
 
     private Transform player;
     private Rigidbody rb;
     private float elapsedTime = 0f;
     private float homingDuration;
     private bool isHoming = true;
+    private bool hasExploded = false;
 
-    void Start()
+    // Non-allocating physics array to prevent memory/garbage collection spikes
+    private readonly Collider[] hitColliders = new Collider[1]; 
+
+    void Awake()
     {
         rb = GetComponent<Rigidbody>();
-        if (rb == null) rb = gameObject.AddComponent<Rigidbody>();
+    }
 
-        rb.useGravity = false;
-        rb.isKinematic = false;
-        rb.collisionDetectionMode = CollisionDetectionMode.Continuous;
-
-        // Make sure projectile collider is trigger (important!)
-        Collider col = GetComponent<Collider>();
-        if (col != null) col.isTrigger = true;
-
-        // Ignore enemy collisions (requires enemies on "Enemy" layer)
-        int enemyLayer = LayerMask.NameToLayer("Enemy");
-        if (enemyLayer != -1)
-        {
-            Physics.IgnoreLayerCollision(gameObject.layer, enemyLayer, true);
-        }
-
-        // Find player
-        GameObject playerObj = GameObject.FindGameObjectWithTag("Player");
-        if (playerObj != null)
-            player = playerObj.transform;
-
-        // Homing only during first quarter of lifetime
+    // Call this from your Enemy/Spawner script when creating the fireball
+    public void Initialize(Transform targetPlayer)
+    {
+        player = targetPlayer;
+        elapsedTime = 0f;
+        isHoming = true;
+        hasExploded = false;
         homingDuration = lifetime * 0.15f;
     }
 
@@ -70,15 +61,15 @@ public class HomingFireball : MonoBehaviour
         {
             Vector3 direction = (player.position - transform.position).normalized;
 
-            // Prevent extreme vertical flipping
             direction = Vector3.ProjectOnPlane(direction, Vector3.up).normalized +
                         Vector3.up * Mathf.Clamp(direction.y, -0.5f, 0.5f);
 
             Quaternion targetRot = Quaternion.LookRotation(direction);
+            
             rb.rotation = Quaternion.RotateTowards(
                 rb.rotation,
                 targetRot,
-                rotationSpeed * 50f * Time.fixedDeltaTime
+                rotationSpeed * 10f * Time.fixedDeltaTime 
             );
         }
         else
@@ -86,58 +77,90 @@ public class HomingFireball : MonoBehaviour
             isHoming = false;
         }
 
-        // Always move forward
         rb.linearVelocity = transform.forward * speed;
 
-        float dist = Vector3.Distance(transform.position, player.position);
-
-        // Early detonation if too close
-        if (dist <= minimumDistanceToExplode)
+        // Optimization: sqrMagnitude is significantly faster than Vector3.Distance
+        float sqrDist = (player.position - transform.position).sqrMagnitude;
+        if (sqrDist <= (minimumDistanceToExplode * minimumDistanceToExplode))
+        {
             Explode();
+            return;
+        }
 
-        // Detonate if stuck or slowed down
-        if (rb.linearVelocity.magnitude < minVelocityBeforeExplode)
+        // Wait 0.2 seconds after spawning to check for slowdowns (prevents instant exploding)
+        if (elapsedTime > 0.2f && rb.linearVelocity.sqrMagnitude < (minVelocityBeforeExplode * minVelocityBeforeExplode))
+        {
             Explode();
+            return;
+        }
 
         if (elapsedTime >= lifetime)
+        {
             Explode();
+        }
     }
 
-    // Trigger collision with walls / objects
     void OnTriggerEnter(Collider other)
     {
-        // Ignore enemies
-        if (other.CompareTag("Enemy"))
-            return;
+        if (hasExploded) return;
 
-        // Hit something → explode
+        // Direct hit tracking
+        if (other.CompareTag("Player"))
+        {
+            EvaluateDamage(other.gameObject);
+        }
+
         Explode();
     }
 
     void Explode()
     {
+        if (hasExploded) return;
+        hasExploded = true;
+
         if (explosionEffect != null)
         {
             GameObject expl = Instantiate(explosionEffect, transform.position, Quaternion.identity);
-            Destroy(expl, 2f); // Cleanup explosion effect
+            Destroy(expl, 2f);
         }
 
-        // Damage anything with PlayerStats within radius
-        Collider[] hits = Physics.OverlapSphere(transform.position, explosionRadius, ~0);
+        // Area of Effect (AoE) Explosion tracking using optimal memory settings
+        int numColliders = Physics.OverlapSphereNonAlloc(transform.position, explosionRadius, hitColliders, playerLayer);
 
-        foreach (Collider hit in hits)
+        if (numColliders > 0)
         {
-            PlayerStats stats = hit.GetComponentInParent<PlayerStats>();
-            if (stats != null)
-            {
-                stats.TakeDamage(damage);
-                Debug.Log($"🔥 Explosion hit player for {damage} damage!");
-            }
+            EvaluateDamage(hitColliders[0].gameObject);
         }
 
-        Destroy(gameObject); // Destroy the fireball itself
+        Destroy(gameObject);
     }
 
+    private void EvaluateDamage(GameObject target)
+    {
+        // Hunt aggressively: Check object, then check its parent/children hierarchies
+        PlayerStats stats = target.GetComponent<PlayerStats>();
+        
+        if (stats == null)
+        {
+            stats = target.GetComponentInParent<PlayerStats>();
+        }
+        
+        if (stats == null)
+        {
+            stats = target.GetComponentInChildren<PlayerStats>();
+        }
+
+        // Debug messages to completely isolate where the breakdown is happening
+        if (stats != null)
+        {
+            stats.TakeDamage(damage);
+            Debug.Log($"🎯 Fireball successfully called TakeDamage on {target.name}!");
+        }
+        else
+        {
+            Debug.LogWarning($"💥 Fireball hit {target.name}, but couldn't find a PlayerStats component anywhere in its hierarchy!");
+        }
+    }
 
     void OnDrawGizmosSelected()
     {

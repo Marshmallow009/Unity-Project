@@ -163,7 +163,7 @@ MonoBehaviour:
   attackRange: 20
   shootCooldown: 0.1
   projectilePrefab: {fileID: 1974047832309789961, guid: 8454d80d8169f49819cd26675091abc5, type: 3}
-  projectileSpeed: 40
-  moveSpeed: 4
+  projectileSpeed: 80
+  moveSpeed: 14
   healthBar: {fileID: 0}
   rubble: {fileID: 2678560202655871997, guid: ed3b9550691dd440a9a0bac5aebaeac2, type: 3}

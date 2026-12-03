@@ -611,7 +611,7 @@ MonoBehaviour:
   attackDamage: 20
   attackRange: 8
   attackCooldown: 1
-  moveSpeed: 3
+  moveSpeed: 10
   bossHealthBar: {fileID: 0}
   explosionEffect: {fileID: 458832480400939920, guid: 547c678228f384772888d39fa6ed29c8, type: 3}
   rubble: {fileID: 2678560202655871997, guid: ed3b9550691dd440a9a0bac5aebaeac2, type: 3}

@@ -50,14 +50,14 @@ public class PlayerStats : MonoBehaviour
     // ------------------------------------------------------------------
     public void TakeDamage(int damage)
     {
-        // FIRST: Check if shield absorbs the damage
-        if (Shield.activeShield != null)
+        
+        if (Shield.activeShield != null) 
         {
             Shield.activeShield.AbsorbDamage(damage);
             return; // Shield absorbs everything
         }
 
-        // If NO shield, damage player normally
+        // If NO active shield, damage player normally
         currentPlayerHealth -= damage;
         if (currentPlayerHealth < 0) currentPlayerHealth = 0;
 
@@ -85,6 +85,9 @@ public class PlayerStats : MonoBehaviour
 
         if (healthText != null)
             healthText.text = $"{currentPlayerHealth}/{maxHealth}";
+
+        // ADD THIS LINE FOR TESTING:
+        Debug.Log($"[UI Update] Visuals updated. Current internal health is: {currentPlayerHealth}");
     }
 
     // ------------------------------------------------------------------

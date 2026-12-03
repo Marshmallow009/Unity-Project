@@ -135,7 +135,7 @@ MonoBehaviour:
   attackDamage: 5
   attackRange: 1
   attackCooldown: 0.5
-  moveSpeed: 6
+  moveSpeed: 15
   healthBarPrefab: {fileID: 0}
   rubble: {fileID: 2678560202655871997, guid: ed3b9550691dd440a9a0bac5aebaeac2, type: 3}
 --- !u!54 &3600037442990458676
